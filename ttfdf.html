@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARGHYA TELECOM — Owner: Arghya Marik</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Plus Jakarta Sans', 'Hind Siliguri', system-ui, sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <div class="bg-blue-950 text-white text-xs py-2 px-4 border-b border-blue-900">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p id="topBannerText" class="font-medium text-center sm:text-left"></p>
+      <div class="flex items-center gap-4 text-blue-200 shrink-0">
+        <span class="font-mono">+91 98320 45678</span>
+        <button onclick="goPage(state.admin ? 'admin' : 'admin-login')" class="underline hover:text-orange-400">
+          Staff / Admin
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <button onclick="goPage('home')" class="flex items-center gap-2.5 text-left shrink-0">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-800 to-orange-500 text-white font-black flex items-center justify-center text-sm">AT</div>
+        <span class="font-extrabold text-base sm:text-lg text-blue-950">ARGHYA <span class="text-orange-500">TELECOM</span></span>
+      </button>
+
+      <nav id="desktopNav" class="hidden md:flex items-center gap-6 text-sm font-semibold"></nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="toggleLang()" id="langBtn" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 text-xs font-bold text-blue-900"></button>
+        <div id="authHeaderBtns" class="flex items-center gap-2"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-xl text-sm font-semibold text-white"></div>
+
+  <!-- Main Content -->
+  <main id="appMain" class="flex-1"></main>
+
+  <!-- Modal Container -->
+  <div id="modalRoot"></div>
+
+  <!-- Footer -->
+  <footer class="bg-blue-950 text-slate-300 border-t border-blue-900 mt-16 py-8 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div>
+        <span class="font-extrabold text-white">ARGHYA TELECOM</span> · Owner: <strong class="text-orange-300">Arghya Marik</strong> · Siliguri, West Bengal
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="goPage('services')" class="hover:text-orange-400">All 15 Services</button>
+        <button onclick="goPage('support')" class="hover:text-orange-400">Help & Support</button>
+        <button onclick="goPage('admin-login')" class="hover:text-orange-400">Admin Portal</button>
+      </div>
+    </div>
+  </footer>
+
+<script>
+const SERVICES = [
+  { id:'srv-1', cat:'Recharge & Bills', nameEn:'Mobile Recharge', nameBn:'মোবাইল রিচার্জ', price:0, priceNote:'Plan Amount + ₹0 Fee', time:'10-30 Mins', upload:false, fields:[
+    { name:'mobileNumber', label:'Mobile Number', type:'text', placeholder:'10-digit number' },
+    { name:'operator', label:'Operator', type:'select', options:['Jio','Airtel','Vi','BSNL'] },
+    { name:'planAmount', label:'Plan Amount (₹)', type:'number', placeholder:'299' }
+  ]},
+  { id:'srv-2', cat:'Recharge & Bills', nameEn:'DTH Recharge', nameBn:'ডিটিএইচ রিচার্জ', price:0, priceNote:'Plan Amount (No Extra Fee)', time:'15-30 Mins', upload:false, fields:[
+    { name:'dthOperator', label:'DTH Operator', type:'select', options:['Tata Play','Airtel Digital TV','Dish TV','Sun Direct'] },
+    { name:'subscriberId', label:'Subscriber / VC ID', type:'text', placeholder:'Enter ID' },
+    { name:'planAmount', label:'Amount (₹)', type:'number', placeholder:'350' }
+  ]},
+  { id:'srv-3', cat:'Recharge & Bills', nameEn:'Electricity Bill Payment', nameBn:'বিদ্যুৎ বিল পেমেন্ট', price:10, priceNote:'Bill + ₹10 Service Charge', time:'Within 1 Hour', upload:true, fields:[
+    { name:'board', label:'Electricity Board', type:'select', options:['WBSEDCL (West Bengal)','CESC Kolkata','Other'] },
+    { name:'consumerId', label:'Consumer ID', type:'text', placeholder:'9-digit Consumer ID' },
+    { name:'billAmount', label:'Bill Amount (₹)', type:'number', placeholder:'1250' }
+  ]},
+  { id:'srv-4', cat:'Banking & Forms', nameEn:'Online Form Fill Up', nameBn:'অনলাইন ফর্ম ফিলাপ', price:60, priceNote:'₹60 Service Fee', time:'Same Day', upload:true, fields:[
+    { name:'portalName', label:'Exam / College / Portal Name', type:'text', placeholder:'e.g. WBPSC / SSC / Admission' },
+    { name:'candidateName', label:'Candidate Full Name', type:'text', placeholder:'Full Name' },
+    { name:'details', label:'Instructions', type:'textarea', placeholder:'Post / qualification details' }
+  ]},
+  { id:'srv-5', cat:'Govt & ID Cards', nameEn:'PAN Card Application Assistance', nameBn:'প্যান কার্ড আবেদন সহায়তা', price:150, priceNote:'₹150 Assisted Processing', time:'3-7 Working Days', upload:true, fields:[
+    { name:'applicationType', label:'Application Type', type:'select', options:['New PAN Card','PAN Correction / Update','Reprint Lost PAN'] },
+    { name:'applicantName', label:'Applicant Name (As per Aadhaar)', type:'text', placeholder:'Full Name' },
+    { name:'fatherName', label:"Father's Name", type:'text', placeholder:"Father's Full Name" }
+  ]},
+  { id:'srv-6', cat:'Printing & Photo', nameEn:'Passport Photo Service', nameBn:'পাসপোর্ট সাইজ ছবি', price:40, priceNote:'₹40 (8 Copies) | ₹70 (16)', time:'15 Mins', upload:true, fields:[
+    { name:'copyPack', label:'Copies', type:'select', options:['8 Copies (₹40)','16 Copies (₹70)','32 Copies (₹120)'] },
+    { name:'bgColor', label:'Background', type:'select', options:['White','Sky Blue','Original'] }
+  ]},
+  { id:'srv-7', cat:'Printing & Photo', nameEn:'Photo Editing & Restoration', nameBn:'ফটো এডিটিং ও রিস্টোরেশন', price:50, priceNote:'Starting ₹50', time:'1-3 Hours', upload:true, fields:[
+    { name:'editType', label:'Requirement', type:'select', options:['Background Change','Old Photo Restoration','Quality Enhancement'] },
+    { name:'notes', label:'Details', type:'textarea', placeholder:'Describe changes' }
+  ]},
+  { id:'srv-8', cat:'Printing & Photo', nameEn:'Document Printing (B&W)', nameBn:'ডকুমেন্ট প্রিন্টিং (সাদা-কালো)', price:3, priceNote:'₹3 per page', time:'10 Mins', upload:true, fields:[
+    { name:'pageCount', label:'Total Pages', type:'number', placeholder:'5' },
+    { name:'paperSize', label:'Paper Size', type:'select', options:['A4 Single Side','A4 Duplex','Legal'] }
+  ]},
+  { id:'srv-9', cat:'Printing & Photo', nameEn:'Xerox & Photocopy', nameBn:'জেরক্স ও ফটোকপি', price:2, priceNote:'₹2 per copy', time:'Instant at Shop', upload:true, fields:[
+    { name:'copies', label:'Number of Copies', type:'number', placeholder:'10' },
+    { name:'printSide', label:'Copy Mode', type:'select', options:['Single Side','Back-to-Back'] }
+  ]},
+  { id:'srv-10', cat:'Printing & Photo', nameEn:'Colour Printing', nameBn:'রঙিন প্রিন্টিং', price:10, priceNote:'₹10 per page', time:'15 Mins', upload:true, fields:[
+    { name:'pageCount', label:'Colour Pages', type:'number', placeholder:'2' },
+    { name:'paperType', label:'Paper Quality', type:'select', options:['Standard A4 (₹10/pg)','Glossy Photo Paper (₹25/pg)'] }
+  ]},
+  { id:'srv-11', cat:'Govt & ID Cards', nameEn:'PVC Card Printing', nameBn:'পিভিসি স্মার্ট কার্ড প্রিন্টিং', price:50, priceNote:'₹50 per PVC Card', time:'20 Mins', upload:true, fields:[
+    { name:'cardType', label:'Card Type', type:'select', options:['Aadhaar Card','Voter ID (EPIC)','PAN Card','Swasthya Sathi / Ayushman'] },
+    { name:'pdfPassword', label:'PDF Password (if any)', type:'text', placeholder:'Optional' }
+  ]},
+  { id:'srv-12', cat:'Printing & Photo', nameEn:'Lamination Service', nameBn:'ল্যামিনেশন পরিষেবা', price:20, priceNote:'₹15 ID | ₹20 A4 | ₹30 Legal', time:'10 Mins', upload:false, fields:[
+    { name:'docSize', label:'Document Size', type:'select', options:['ID Card Size (₹15)','A4 Size (₹20)','Legal Size (₹30)'] },
+    { name:'quantity', label:'Quantity', type:'number', placeholder:'2' }
+  ]},
+  { id:'srv-13', cat:'Printing & Photo', nameEn:'Document Scanning', nameBn:'ডকুমেন্ট স্ক্যানিং', price:10, priceNote:'₹10 per page', time:'10 Mins', upload:false, fields:[
+    { name:'pages', label:'Estimated Pages', type:'number', placeholder:'4' },
+    { name:'format', label:'Format', type:'select', options:['Single Merged PDF','JPG Images','Compressed PDF (<200KB)'] }
+  ]},
+  { id:'srv-14', cat:'Govt & ID Cards', nameEn:'Online Govt Application Assistance', nameBn:'অনলাইন সরকারি আবেদন সহায়তা', price:80, priceNote:'₹80 Assistance Charge', time:'Same Day', upload:true, fields:[
+    { name:'schemeName', label:'Govt Scheme / Certificate', type:'select', options:['Caste Certificate','Income / Domicile (e-District)','Ration Card','Voter ID (NVSP)','Other'] },
+    { name:'applicantName', label:'Applicant Name', type:'text', placeholder:'Full Name' },
+    { name:'details', label:'Details', type:'textarea', placeholder:'Reference / details' }
+  ]},
+  { id:'srv-15', cat:'Banking & Forms', nameEn:'Banking Service Enquiry', nameBn:'ব্যাংকিং পরিষেবা অনুসন্ধান', price:0, priceNote:'Free Enquiry', time:'1 Hour Callback', upload:false, fields:[
+    { name:'bankingService', label:'Service Needed', type:'select', options:['New Savings Account Enquiry','AEPS Cash Withdrawal','Money Transfer (DMT)','DBT Aadhaar Seeding'] },
+    { name:'preferredTime', label:'Preferred Time', type:'text', placeholder:'e.g. Today 5 PM' }
+  ]}
+];
+
+const DB_KEY = 'ARGHYA_TELECOM_HTML_TEST_V1';
+const defaultDB = {
+  users: [
+    { id:'usr-1', fullName:'Rahul Das', mobile:'9876543210', email:'rahul.das@example.com', pass:'User@123', status:'Active' }
+  ],
+  services: SERVICES,
+  applications: [
+    { id:'app-1', trackingId:'AT-2026-1041', userId:'usr-1', userName:'Rahul Das', userMobile:'9876543210', serviceId:'srv-5', serviceName:'PAN Card Application Assistance', amount:150, status:'Completed', remarks:'NSDL Ack: 883019283746512. e-PAN delivered.', formData:{ applicationType:'New PAN Card', applicantName:'RAHUL DAS' }, fileName:'Aadhaar.pdf', createdAt:'10 Nov 2026' },
+    { id:'app-2', trackingId:'AT-2026-1042', userId:'usr-1', userName:'Rahul Das', userMobile:'9876543210', serviceId:'srv-11', serviceName:'PVC Card Printing', amount:50, status:'Processing', remarks:'Printing in progress. Pickup after 5:30 PM.', formData:{ cardType:'Voter ID (EPIC)' }, fileName:'e_EPIC.pdf', createdAt:'15 Nov 2026' }
+  ],
+  tickets: []
+};
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    return raw ? JSON.parse(raw) : structuredClone(defaultDB);
+  } catch { return structuredClone(defaultDB); }
+}
+function saveDB() {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+
+let db = loadDB();
+let state = {
+  lang: 'en',
+  page: 'home',
+  userId: localStorage.getItem('AT_USER_ID') || null,
+  admin: sessionStorage.getItem('AT_ADMIN') === '1',
+  catFilter: 'All',
+  searchQuery: '',
+  trackResult: null,
+  otpCode: '',
+  otpVerified: false
+};
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showToast(msg, type = 'info') {
+  const el = document.getElementById('toastBox');
+  el.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-xl text-sm font-semibold text-white ${
+    type === 'success' ? 'bg-emerald-800' : type === 'error' ? 'bg-rose-800' : 'bg-blue-900'
+  }`;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 4000);
+}
+
+function statusPill(st) {
+  const map = {
+    'Pending': 'bg-amber-50 text-amber-800 border-amber-200',
+    'Under Review': 'bg-blue-50 text-blue-800 border-blue-200',
+    'Processing': 'bg-indigo-50 text-indigo-800 border-indigo-200',
+    'Completed': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    'Rejected': 'bg-rose-50 text-rose-800 border-rose-200'
+  };
+  return `<span class="px-2.5 py-0.5 rounded-lg text-xs font-bold border ${map[st] || 'bg-slate-100'}">${esc(st)}</span>`;
+}
+
+function toggleLang() {
+  state.lang = state.lang === 'en' ? 'bn' : 'en';
+  render();
+}
+
+function goPage(p) {
+  state.page = p;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  render();
+}
+
+function getCurrentUser() {
+  return db.users.find(u => u.id === state.userId) || null;
+}
+
+function renderHeader() {
+  const bn = state.lang === 'bn';
+  document.getElementById('topBannerText').textContent = bn
+    ? 'আজ দোকান খোলা: সকাল ৯:০০ – রাত ৯:০০ · স্বত্বাধিকারী: অর্ঘ্য মারিক (Arghya Marik)'
+    : 'Shop Open Today: 9:00 AM – 9:00 PM · Owner: Arghya Marik · Fast PAN, PVC Card & Bill Processing';
+  document.getElementById('langBtn').textContent = bn ? 'English' : 'বাংলা';
+
+  const user = getCurrentUser();
+  const navItems = [
+    ['home', bn ? 'হোম' : 'Home'],
+    ['services', bn ? 'সকল পরিষেবা (১৫)' : 'All Services (15)'],
+    ['support', bn ? 'সাপোর্ট' : 'Help & Support']
+  ];
+  if (user) {
+    navItems.push(['dashboard', bn ? 'ড্যাশবোর্ড' : 'My Dashboard']);
+  }
+
+  document.getElementById('desktopNav').innerHTML = navItems.map(([id, label]) => `
+    <button onclick="goPage('${id}')" class="py-1 border-b-2 transition ${state.page === id ? 'text-blue-900 border-orange-500' : 'text-slate-600 border-transparent hover:text-blue-900'}">${label}</button>
+  `).join('');
+
+  document.getElementById('authHeaderBtns').innerHTML = user
+    ? `<span class="hidden sm:inline text-xs font-bold text-slate-700">${esc(user.fullName)}</span>
+       <button onclick="logoutUser()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">Logout</button>`
+    : `<button onclick="goPage('login')" class="px-3 py-2 rounded-xl text-xs font-bold text-blue-800 hover:bg-blue-50">${bn ? 'লগইন' : 'Login'}</button>
+       <button onclick="goPage('register')" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold">${bn ? 'রেজিস্টার' : 'Register'}</button>`;
+}
+
+function render() {
+  renderHeader();
+  const main = document.getElementById('appMain');
+  const bn = state.lang === 'bn';
+  const user = getCurrentUser();
+
+  if (state.page === 'home') {
+    const tr = state.trackResult;
+    main.innerHTML = `
+      <section class="bg-gradient-to-br from-blue-950 via-blue-900 to-blue-800 text-white py-14 px-4">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-5">
+            <p class="text-xs font-bold text-orange-300">ARGHYA TELECOM · Owner: Arghya Marik</p>
+            <h1 class="text-3xl sm:text-5xl font-extrabold leading-tight">
+              ${bn ? 'সকল ডিজিটাল, টেলিকম এবং সরকারি পরিষেবা এখন এক ছাদের নিচে' : 'All Digital, Telecom & Government Assistance Services Under One Roof'}
+            </h1>
+            <p class="text-blue-100 text-base max-w-2xl">
+              ${bn ? 'বাড়ি বসেই আবেদন করুন, ডকুমেন্ট আপলোড করুন এবং লাইভ স্ট্যাটাস ট্র্যাক করুন।' : 'Submit requests online from home, upload documents securely, and track live status.'}
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button onclick="goPage('services')" class="px-6 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 font-bold text-sm">
+                ${bn ? '১৫টি পরিষেবা দেখুন' : 'Explore 15 Services →'}
+              </button>
+              <button onclick="goPage('${user ? 'dashboard' : 'login'}')" class="px-6 py-3 rounded-xl bg-white text-blue-900 font-bold text-sm">
+                ${user ? (bn ? 'আমার ড্যাশবোর্ড' : 'My Dashboard') : (bn ? 'কাস্টমার লগইন' : 'Customer Login')}
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white text-slate-900 rounded-2xl p-6 shadow-xl">
+            <div class="flex justify-between text-xs mb-2">
+              <span class="font-bold text-orange-600">${bn ? 'লাইভ স্ট্যাটাস ট্র্যাকার' : 'Live Request Tracker'}</span>
+              <span class="font-mono text-slate-400">Try: AT-2026-1042</span>
+            </div>
+            <h2 class="text-lg font-extrabold text-blue-950 mb-3">${bn ? 'আবেদন ট্র্যাক করুন' : 'Track Your Service Request'}</h2>
+            <form onsubmit="handleQuickTrack(event)" class="space-y-3">
+              <input id="trackInput" type="text" placeholder="AT-2026-1042" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-sm uppercase" />
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-800 text-white font-bold text-sm">${bn ? 'ট্র্যাক করুন' : 'Track Request'}</button>
+            </form>
+            ${tr ? (tr === 'none'
+              ? `<p class="mt-3 text-xs text-rose-600 font-bold">No request found. Try AT-2026-1041 or AT-2026-1042.</p>`
+              : `<div class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                   <div class="flex justify-between items-center"><span class="font-mono font-bold text-blue-900">${esc(tr.trackingId)}</span>${statusPill(tr.status)}</div>
+                   <div class="font-bold text-sm">${esc(tr.serviceName)}</div>
+                   <div class="text-slate-600"><strong>Note:</strong> ${esc(tr.remarks)}</div>
+                 </div>`) : ''}
+          </div>
+        </div>
+      </section>
+
+      <section class="max-w-7xl mx-auto px-4 py-12">
+        <div class="flex justify-between items-end mb-6">
+          <h2 class="text-2xl font-extrabold text-blue-950">${bn ? 'জনপ্রিয় পরিষেবাসমূহ' : 'Popular Services'}</h2>
+          <button onclick="goPage('services')" class="text-sm font-bold text-orange-600 hover:underline">${bn ? 'সব দেখুন →' : 'View All 15 →'}</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          ${db.services.slice(0, 6).map(s => serviceCardHtml(s)).join('')}
+        </div>
+      </section>
+    `;
+    return;
+  }
+
+  if (state.page === 'services') {
+    const cats = ['All','Recharge & Bills','Govt & ID Cards','Printing & Photo','Banking & Forms'];
+    const q = state.searchQuery.toLowerCase();
+    const list = db.services.filter(s => s.active !== false && (state.catFilter === 'All' || s.cat === state.catFilter) && (s.nameEn.toLowerCase().includes(q) || s.nameBn.toLowerCase().includes(q)));
+    main.innerHTML = `
+      <div class="max-w-7xl mx-auto px-4 py-10 space-y-6">
+        <h1 class="text-3xl font-extrabold text-blue-950">${bn ? 'সকল পরিষেবা (১৫)' : 'All Digital & Telecom Services (15)'}</h1>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row gap-3 justify-between">
+          <input type="text" value="${esc(state.searchQuery)}" oninput="state.searchQuery=this.value; render();" placeholder="Search PAN, PVC, Recharge, Xerox..." class="flex-1 px-4 py-2 rounded-xl border border-slate-300 text-sm" />
+          <div class="flex flex-wrap gap-1.5">
+            ${cats.map(c => `<button onclick="state.catFilter='${c}'; render();" class="px-3 py-2 rounded-lg text-xs font-bold ${state.catFilter === c ? 'bg-blue-800 text-white' : 'bg-slate-100 text-slate-700'}">${c}</button>`).join('')}
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          ${list.map(s => serviceCardHtml(s)).join('')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.page === 'login') {
+    main.innerHTML = `
+      <div class="max-w-md mx-auto my-12 px-4">
+        <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-lg space-y-4">
+          <h1 class="text-2xl font-extrabold text-blue-950 text-center">Customer Portal Login</h1>
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between text-xs">
+            <div><strong class="block">Demo User</strong><span class="font-mono">9876543210 / User@123</span></div>
+            <button type="button" onclick="document.getElementById('loginId').value='9876543210';document.getElementById('loginPass').value='User@123';" class="px-3 py-1.5 rounded-lg bg-blue-800 text-white font-bold">Auto-Fill</button>
+          </div>
+          <form onsubmit="handleCustomerLogin(event)" class="space-y-4">
+            <input id="loginId" type="text" placeholder="Mobile Number or Email" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm" required />
+            <input id="loginPass" type="password" placeholder="Password" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm" required />
+            <button type="submit" class="w-full py-3 rounded-xl bg-blue-800 text-white font-bold text-sm">Login</button>
+          </form>
+          <p class="text-center text-xs text-slate-600">New here? <button onclick="goPage('register')" class="text-orange-600 font-bold underline">Register with OTP</button></p>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.page === 'register') {
+    main.innerHTML = `
+      <div class="max-w-md mx-auto my-10 px-4">
+        <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-lg space-y-4">
+          <h1 class="text-2xl font-extrabold text-blue-950 text-center">Customer Registration</h1>
+          <form onsubmit="handleRegister(event)" class="space-y-3">
+            <input id="regName" type="text" placeholder="Full Name *" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm" required />
+            <div class="flex gap-2">
+              <input id="regMobile" type="tel" maxlength="10" placeholder="10-digit Mobile *" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" required />
+              <button type="button" onclick="sendRegOtp()" class="px-4 py-2.5 rounded-xl bg-orange-500 text-white text-xs font-bold">Send OTP</button>
+            </div>
+            <div id="otpArea" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2 text-xs">
+              <div>Demo OTP: <strong id="otpShow" class="font-mono text-blue-900"></strong></div>
+              <div class="flex gap-2">
+                <input id="otpInput" type="text" placeholder="Enter 6-digit OTP" class="flex-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-white font-mono" />
+                <button type="button" onclick="verifyRegOtp()" class="px-3 py-1.5 rounded-lg bg-blue-800 text-white font-bold">Verify</button>
+              </div>
+            </div>
+            <input id="regEmail" type="email" placeholder="Email (Optional)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <input id="regPass" type="password" placeholder="Password (min 6 chars) *" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm" required />
+            <button type="submit" class="w-full py-3 rounded-xl bg-blue-800 text-white font-bold text-sm">Create Account</button>
+          </form>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.page === 'dashboard') {
+    if (!user) { goPage('login'); return; }
+    const myApps = db.applications.filter(a => a.userId === user.id);
+    main.innerHTML = `
+      <div class="max-w-7xl mx-auto px-4 py-8 space-y-6">
+        <div class="bg-blue-900 text-white rounded-2xl p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <p class="text-xs text-orange-300 font-bold">Customer Dashboard</p>
+            <h1 class="text-2xl font-extrabold">Welcome, ${esc(user.fullName)}!</h1>
+            <p class="text-xs text-blue-200 font-mono">+91-${esc(user.mobile)}</p>
+          </div>
+          <button onclick="goPage('services')" class="px-5 py-2.5 rounded-xl bg-orange-500 text-white font-bold text-sm">+ New Service Request</button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6">
+          <h2 class="text-lg font-extrabold text-blue-950 mb-4">My Service Applications (${myApps.length})</h2>
+          ${myApps.length === 0 ? `<p class="text-sm text-slate-500">No applications yet.</p>` : `
+            <div class="divide-y divide-slate-100">
+              ${myApps.map(a => `
+                <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2 text-xs mb-1">
+                      <span class="font-mono font-bold text-blue-900">${esc(a.trackingId)}</span>
+                      <span>·</span>
+                      ${statusPill(a.status)}
+                      <span>·</span>
+                      <span class="text-slate-400">${esc(a.createdAt)}</span>
+                    </div>
+                    <div class="font-bold text-slate-900">${esc(a.serviceName)} <span class="font-mono text-xs text-slate-500">(₹${a.amount})</span></div>
+                    <div class="text-xs text-slate-600 mt-1">Operator Note: ${esc(a.remarks)}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.page === 'support') {
+    main.innerHTML = `
+      <div class="max-w-3xl mx-auto px-4 py-10 space-y-6">
+        <div class="bg-white p-8 rounded-2xl border border-slate-200 space-y-4">
+          <h1 class="text-2xl font-extrabold text-blue-950">Help & Support — ARGHYA TELECOM</h1>
+          <p class="text-sm text-slate-600">Owner: <strong>Arghya Marik</strong> · Station Road, Siliguri, West Bengal</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 font-bold text-emerald-900">WhatsApp: +91 98320 45678</div>
+            <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 font-bold text-blue-900">Email: support@arghyatelecom.in</div>
+          </div>
+          <form onsubmit="submitTicket(event)" class="space-y-3 pt-4 border-t border-slate-100">
+            <h2 class="font-bold text-slate-900">Raise a Support Ticket</h2>
+            <input id="tktSub" type="text" placeholder="Subject" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm" required />
+            <textarea id="tktDesc" rows="3" placeholder="Describe your issue..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm" required></textarea>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-orange-500 text-white text-xs font-bold">Submit Ticket</button>
+          </form>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.page === 'admin-login') {
+    main.innerHTML = `
+      <div class="max-w-md mx-auto my-12 px-4">
+        <div class="bg-slate-900 text-white rounded-2xl p-8 border border-slate-800 shadow-2xl space-y-4">
+          <h1 class="text-2xl font-extrabold text-center">Admin Portal — Arghya Marik</h1>
+          <div class="p-3 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-between text-xs">
+            <div><strong class="text-orange-400 block">Demo Admin</strong><span class="font-mono">admin@arghyatelecom.in / Admin@123</span></div>
+            <button type="button" onclick="document.getElementById('admEmail').value='admin@arghyatelecom.in';document.getElementById('admPass').value='Admin@123';" class="px-3 py-1.5 rounded-lg bg-orange-500 text-white font-bold">Auto-Fill</button>
+          </div>
+          <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+            <input id="admEmail" type="email" placeholder="Admin Email" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm" required />
+            <input id="admPass" type="password" placeholder="Password" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm" required />
+            <button type="submit" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">Enter Admin Console</button>
+          </form>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.page === 'admin') {
+    if (!state.admin) { goPage('admin-login'); return; }
+    main.innerHTML = `
+      <div class="max-w-7xl mx-auto px-4 py-8 space-y-6">
+        <div class="bg-slate-900 text-white rounded-2xl p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <p class="text-xs text-orange-400 font-bold">ARGHYA TELECOM ADMIN CONSOLE</p>
+            <h1 class="text-2xl font-extrabold">Welcome, Arghya Marik (Owner)</h1>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="resetDemo()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-bold border border-slate-700">Reset Demo</button>
+            <button onclick="logoutAdmin()" class="px-4 py-2 rounded-xl bg-rose-600 text-xs font-bold">Admin Logout</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500 font-bold">Customers</div><div class="text-2xl font-black font-mono mt-1">${db.users.length}</div></div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500 font-bold">Applications</div><div class="text-2xl font-black font-mono mt-1">${db.applications.length}</div></div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500 font-bold">Completed</div><div class="text-2xl font-black font-mono text-emerald-700 mt-1">${db.applications.filter(a=>a.status==='Completed').length}</div></div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500 font-bold">Tickets</div><div class="text-2xl font-black font-mono text-orange-600 mt-1">${db.tickets.length}</div></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <h2 class="text-lg font-extrabold text-blue-950">Manage Customer Service Requests</h2>
+          ${db.applications.map(a => `
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="flex flex-wrap justify-between gap-2 items-center">
+                <div>
+                  <span class="font-mono text-xs font-bold text-blue-900">${esc(a.trackingId)}</span> · ${statusPill(a.status)}
+                  <div class="font-bold text-sm mt-1">${esc(a.serviceName)} — ${esc(a.userName)} (+91-${esc(a.userMobile)}) · ₹${a.amount}</div>
+                  <div class="text-xs text-slate-500 mt-0.5">${Object.entries(a.formData || {}).map(([k,v])=>`${esc(k)}: ${esc(v)}`).join(' · ')}</div>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <select id="st-${a.id}" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                  ${['Pending','Under Review','Processing','Completed','Rejected'].map(st => `<option ${a.status===st?'selected':''}>${st}</option>`).join('')}
+                </select>
+                <input id="rm-${a.id}" type="text" value="${esc(a.remarks)}" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                <button onclick="updateApp('${a.id}')" class="px-4 py-2 rounded-lg bg-blue-800 text-white text-xs font-bold">Save Status</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+}
+
+function serviceCardHtml(s) {
+  const bn = state.lang === 'bn';
+  return `
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 hover:border-blue-400 transition flex flex-col justify-between">
+      <div>
+        <div class="flex justify-between items-center text-xs mb-2">
+          <span class="text-slate-500 font-semibold">${esc(s.cat)}</span>
+          <span class="font-mono font-bold text-orange-600">${esc(s.priceNote)}</span>
+        </div>
+        <h3 class="text-lg font-extrabold text-slate-900 mb-2">${esc(bn ? s.nameBn : s.nameEn)}</h3>
+      </div>
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs mt-3">
+        <span class="text-slate-500">${esc(s.time)}</span>
+        <button onclick="openApplyModal('${s.id}')" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold">
+          ${bn ? 'আবেদন করুন' : 'Apply Now'}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function openApplyModal(serviceId) {
+  const user = getCurrentUser();
+  if (!user) {
+    showToast('Please login or register first to apply!', 'info');
+    goPage('login');
+    return;
+  }
+  const s = db.services.find(x => x.id === serviceId);
+  if (!s) return;
+
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 max-h-[90vh] overflow-y-auto space-y-4">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-xl font-extrabold text-blue-950">${esc(state.lang==='bn'?s.nameBn:s.nameEn)}</h3>
+            <p class="text-xs font-bold text-orange-600">${esc(s.priceNote)}</p>
+          </div>
+          <button onclick="closeModal()" class="text-slate-500 font-bold px-2 py-1">✕</button>
+        </div>
+        <form onsubmit="submitServiceApp(event, '${s.id}')" class="space-y-3">
+          ${s.fields.map(f => `
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">${esc(f.label)}</label>
+              ${f.type === 'select'
+                ? `<select name="${esc(f.name)}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">${f.options.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`
+                : f.type === 'textarea'
+                ? `<textarea name="${esc(f.name)}" rows="2" placeholder="${esc(f.placeholder||'')}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" required></textarea>`
+                : `<input name="${esc(f.name)}" type="${f.type}" placeholder="${esc(f.placeholder||'')}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" required />`
+              }
+            </div>
+          `).join('')}
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Attach Document / Photo (Optional)</label>
+            <input id="appFileInput" type="file" class="w-full text-xs text-slate-600" />
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            Submitting queues your request for manual shop verification & processing at ARGHYA TELECOM.
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-orange-500 text-white text-xs font-bold">Submit Request</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function closeModal() {
+  document.getElementById('modalRoot').innerHTML = '';
+}
+
+function submitServiceApp(e, serviceId) {
+  e.preventDefault();
+  const user = getCurrentUser();
+  const s = db.services.find(x => x.id === serviceId);
+  if (!user || !s) return;
+
+  const fd = new FormData(e.target);
+  const formData = {};
+  for (const [k, v] of fd.entries()) formData[k] = String(v);
+
+  let amount = s.price;
+  if (formData.planAmount) amount += Number(formData.planAmount) || 0;
+  if (formData.billAmount) amount += Number(formData.billAmount) || 0;
+  if (formData.pageCount && s.price > 0) amount = s.price * (Number(formData.pageCount) || 1);
+  if (formData.copies && s.price > 0) amount = s.price * (Number(formData.copies) || 1);
+
+  const fileEl = document.getElementById('appFileInput');
+  const fileName = fileEl && fileEl.files[0] ? fileEl.files[0].name : '';
+  const trackingId = 'AT-2026-' + Math.floor(1050 + Math.random() * 8900);
+
+  db.applications.unshift({
+    id: 'app-' + Date.now(),
+    trackingId,
+    userId: user.id,
+    userName: user.fullName,
+    userMobile: user.mobile,
+    serviceId: s.id,
+    serviceName: s.nameEn,
+    amount,
+    status: 'Pending',
+    remarks: 'Queued for shop verification & processing by Arghya Marik.',
+    formData,
+    fileName,
+    createdAt: new Date().toLocaleDateString('en-IN')
+  });
+  saveDB();
+  closeModal();
+  showToast(`Submitted! Your Tracking ID: ${trackingId}`, 'success');
+  goPage('dashboard');
+}
+
+function handleQuickTrack(e) {
+  e.preventDefault();
+  const q = document.getElementById('trackInput').value.trim().toUpperCase();
+  const found = db.applications.find(a => a.trackingId.toUpperCase() === q);
+  state.trackResult = found || 'none';
+  render();
+}
+
+function handleCustomerLogin(e) {
+  e.preventDefault();
+  const id = document.getElementById('loginId').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const u = db.users.find(x => (x.mobile === id || x.email.toLowerCase() === id.toLowerCase()) && x.pass === pass);
+  if (!u) { showToast('Invalid credentials! Try 9876543210 / User@123', 'error'); return; }
+  state.userId = u.id;
+  localStorage.setItem('AT_USER_ID', u.id);
+  showToast('Welcome back, ' + u.fullName + '!', 'success');
+  goPage('dashboard');
+}
+
+function sendRegOtp() {
+  const m = document.getElementById('regMobile').value.trim();
+  if (!/^[6-9]\d{9}$/.test(m)) { showToast('Enter valid 10-digit Indian mobile number.', 'error'); return; }
+  state.otpCode = String(Math.floor(100000 + Math.random() * 900000));
+  state.otpVerified = false;
+  document.getElementById('otpShow').textContent = state.otpCode;
+  document.getElementById('otpArea').classList.remove('hidden');
+  showToast('Demo OTP: ' + state.otpCode, 'info');
+}
+
+function verifyRegOtp() {
+  const val = document.getElementById('otpInput').value.trim();
+  if (val === state.otpCode && state.otpCode) {
+    state.otpVerified = true;
+    showToast('Mobile verified!', 'success');
+  } else {
+    showToast('Incorrect OTP', 'error');
+  }
+}
+
+function handleRegister(e) {
+  e.preventDefault();
+  if (!state.otpVerified) { showToast('Please verify mobile OTP first!', 'error'); return; }
+  const fullName = document.getElementById('regName').value.trim();
+  const mobile = document.getElementById('regMobile').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPass').value;
+  if (pass.length < 6) { showToast('Password must be 6+ characters', 'error'); return; }
+  const newUser = { id: 'usr-' + Date.now(), fullName, mobile, email, pass, status: 'Active' };
+  db.users.push(newUser);
+  saveDB();
+  state.userId = newUser.id;
+  localStorage.setItem('AT_USER_ID', newUser.id);
+  showToast('Account created successfully!', 'success');
+  goPage('dashboard');
+}
+
+function logoutUser() {
+  state.userId = null;
+  localStorage.removeItem('AT_USER_ID');
+  showToast('Logged out.');
+  goPage('home');
+}
+
+function handleAdminLogin(e) {
+  e.preventDefault();
+  const em = document.getElementById('admEmail').value.trim().toLowerCase();
+  const ps = document.getElementById('admPass').value;
+  if (em === 'admin@arghyatelecom.in' && ps === 'Admin@123') {
+    state.admin = true;
+    sessionStorage.setItem('AT_ADMIN', '1');
+    showToast('Welcome, Arghya Marik!', 'success');
+    goPage('admin');
+  } else {
+    showToast('Unauthorized admin credentials!', 'error');
+  }
+}
+
+function logoutAdmin() {
+  state.admin = false;
+  sessionStorage.removeItem('AT_ADMIN');
+  goPage('home');
+}
+
+function updateApp(id) {
+  const app = db.applications.find(a => a.id === id);
+  if (!app) return;
+  app.status = document.getElementById('st-' + id).value;
+  app.remarks = document.getElementById('rm-' + id).value;
+  saveDB();
+  showToast(`Updated ${app.trackingId} to ${app.status}`, 'success');
+  render();
+}
+
+function submitTicket(e) {
+  e.preventDefault();
+  db.tickets.unshift({
+    id: 'tkt-' + Date.now(),
+    subject: document.getElementById('tktSub').value,
+    desc: document.getElementById('tktDesc').value
+  });
+  saveDB();
+  e.target.reset();
+  showToast('Support ticket submitted!', 'success');
+}
+
+function resetDemo() {
+  db = structuredClone(defaultDB);
+  saveDB();
+  showToast('Demo data reset!', 'info');
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
